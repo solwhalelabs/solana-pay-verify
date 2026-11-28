@@ -21,7 +21,7 @@ Solana CLI. A typical sequence, which you run yourself:
   # Then re-run this script with the resulting signature.
   # Delete the throwaway keypair when you are done. Never commit it.
 
-The public devnet faucet often rate-limits airdrops. That is a Solana/devnet
+The Solana devnet faucet often rate-limits airdrops. That is a Solana/devnet
 issue, not something this script can fix.
 """
 import argparse
