@@ -1,0 +1,25 @@
+# runtime state: order store, logs (never commit)
+data/
+*.db
+*.db-journal
+*.sqlite*
+*.log
+# secrets / keys — never commit a keypair
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+id.json
+*-keypair.json
+*keypair*.json
+# tooling
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+build/

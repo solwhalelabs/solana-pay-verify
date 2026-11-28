@@ -1,0 +1,18 @@
+[project]
+name = "solana-pay-verify"
+version = "0.1.0"
+description = "Read-only Solana Pay transfer-request builder and payment verifier (stdlib only)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+authors = [{ name = "sks1578" }]
+
+[project.scripts]
+solana-pay-verify = "solana_pay_verify.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["solana_pay_verify*"]

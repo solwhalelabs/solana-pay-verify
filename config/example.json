@@ -1,0 +1,22 @@
+{
+  "_comment": "EXAMPLE CONFIG for docs and tests. The recipient below is a randomly generated valid-looking public key with no known private key — it is not a real merchant wallet. Replace payment.recipient and payment.allowed_recipients with your own address before using. Default network is devnet. The example recipient is refused if network.cluster is mainnet-beta.",
+  "merchant": {
+    "name": "Example Shop"
+  },
+  "network": {
+    "cluster": "devnet",
+    "rpc_url": "https://api.devnet.solana.com"
+  },
+  "payment": {
+    "recipient": "7Cnf8nk3mowRXJoMtsx1nRsvVdunS2aECYhk7vmzohZE",
+    "allowed_recipients": [
+      "7Cnf8nk3mowRXJoMtsx1nRsvVdunS2aECYhk7vmzohZE"
+    ],
+    "spl_mint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+    "spl_decimals": 6,
+    "order_ttl_minutes": 1440,
+    "expiry_grace_minutes": 60,
+    "clock_skew_seconds": 120,
+    "order_id_prefix": "ORD"
+  }
+}
