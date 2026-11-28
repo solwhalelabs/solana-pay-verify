@@ -180,7 +180,7 @@ SOL (Solana): `EswD7FenHrwKLHpfNkEXZctd1Luz5yLKEsUjFv1TCA4H`
 Optional EVM: `0x672791c02ff009e8ba37A4C59ed9E2e0F67D201d`
 
 
-Tip page: https://solwhalelabs.github.io/solwhale-watch/tip/
+Tip page: https://solwhalelabs.com/solwhale-watch/tip/
 
 ## Licence
 
