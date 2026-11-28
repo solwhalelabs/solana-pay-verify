@@ -88,7 +88,7 @@ def main(argv=None):
     ap.add_argument("--reference", help="reference pubkey; lists finalized signatures for that address")
     ap.add_argument("--recipient", help="recipient to parse as (default: the example config address, for demos only)")
     ap.add_argument("--mint", help="SPL mint to parse as (default: example config, devnet USDC)")
-    ap.add_argument("--rpc", default=DEVNET, help="RPC URL (default: devnet public RPC, or $SOLANA_RPC_URL)")
+    ap.add_argument("--rpc", default=DEVNET, help="RPC URL (default: Solana devnet RPC, or $SOLANA_RPC_URL)")
     args = ap.parse_args(argv)
 
     if not args.signature and not args.reference:

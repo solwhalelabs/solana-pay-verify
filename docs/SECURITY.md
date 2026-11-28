@@ -1,6 +1,6 @@
 # Security model
 
-This library verifies Solana Pay transfers by reading public chain data. It does not hold keys, does not sign, and does not send funds.
+This library verifies Solana Pay transfers by reading on-chain data. It does not hold keys, does not sign, and does not send funds.
 
 This software has **not been formally audited**. An internal automated static review was done on the merchant payment verifier this library was extracted from. That review is not a formal security audit of this library or of the source, and it must not be described as one.
 
