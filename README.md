@@ -173,7 +173,11 @@ python3 -m unittest discover -s tests -t .
 
 Tips are voluntary and support open-source tools; no perks or returns.
 
-Tip addresses are being updated. Please don't send anything right now; new addresses will be posted shortly.
+SOL (Solana): `EswD7FenHrwKLHpfNkEXZctd1Luz5yLKEsUjFv1TCA4H`
+
+<img src="assets/tip-sol-qr.png" alt="QR code for the SOL tip address" width="160">
+
+Optional EVM: `0x672791c02ff009e8ba37A4C59ed9E2e0F67D201d`
 
 
 Tip page: https://solwhalelabs.github.io/solwhale-watch/tip/
