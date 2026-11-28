@@ -83,7 +83,8 @@ class Config:
         self.label = (raw.get("merchant") or {}).get("name") or pay.get("label") or ""
         net = raw.get("network") or {}
         self.cluster = net.get("cluster") or ""
-        self.rpc_url = os.environ.get("SOLANA_RPC_URL") or net.get("rpc_url") or ""
+        raw_rpc = os.environ.get("SOLANA_RPC_URL") or net.get("rpc_url") or ""
+        self.rpc_url = raw_rpc.strip() if isinstance(raw_rpc, str) else ""
         self.genesis_hash = net.get("genesis_hash") or None
         self.ata_cache_seconds = int(pay.get("ata_cache_seconds", DEFAULT_ATA_CACHE_SECONDS))
         self.data_dir = Path(os.environ.get("SOLANA_PAY_VERIFY_DATA_DIR") or (self.root / "data"))

@@ -165,6 +165,26 @@ class ConfigTests(unittest.TestCase):
             make_cfg(network={"cluster": "devnet", "rpc_url": "https://api.mainnet-beta.solana.com"})
         self.assertIn("example recipient", str(ctx.exception).lower())
 
+    def test_example_recipient_refused_on_padded_mainnet_rpc_url(self):
+        # Leading whitespace must be stripped before the host check, or urlparse
+        # would see no hostname and skip the official-mainnet host guard.
+        with self.assertRaises(config_mod.ConfigError) as ctx:
+            make_cfg(network={"cluster": "devnet", "rpc_url": "  https://api.mainnet-beta.solana.com"})
+        self.assertIn("example recipient", str(ctx.exception).lower())
+        prev = os.environ.get("SOLANA_RPC_URL")
+        os.environ["SOLANA_RPC_URL"] = "  https://api.mainnet-beta.solana.com"
+        try:
+            with self.assertRaises(config_mod.ConfigError) as ctx:
+                make_cfg(network={"cluster": "devnet", "rpc_url": "https://api.devnet.solana.com"})
+            self.assertIn("example recipient", str(ctx.exception).lower())
+        finally:
+            if prev is None:
+                os.environ.pop("SOLANA_RPC_URL", None)
+            else:
+                os.environ["SOLANA_RPC_URL"] = prev
+        cfg = make_cfg(network={"cluster": "devnet", "rpc_url": "  https://api.devnet.solana.com  "})
+        self.assertEqual(cfg.rpc_url, "https://api.devnet.solana.com")
+
     def test_example_recipient_refused_on_mainnet_genesis_hash(self):
         with self.assertRaises(config_mod.ConfigError) as ctx:
             make_cfg(network={
