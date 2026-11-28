@@ -31,7 +31,7 @@ Requires Python 3.9+.
 From a clone of this repository you can run the module with no install:
 
 ```bash
-git clone https://github.com/sks1578/solana-pay-verify.git
+git clone https://github.com/solwhalelabs/solana-pay-verify.git
 cd solana-pay-verify
 python3 -m solana_pay_verify version
 ```
@@ -171,6 +171,6 @@ python3 -m unittest discover -s tests -t .
 
 ## Licence
 
-MIT, Copyright (c) 2026 sks1578, see `LICENSE`.
+MIT, Copyright (c) 2026 SolWhale Labs, see `LICENSE`.
 
 This is not financial advice, and it is not a hosted payment processor. This software is provided with no warranty, as set out in the licence.

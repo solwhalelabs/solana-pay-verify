@@ -5,7 +5,7 @@ description = "Read-only Solana Pay transfer-request builder and payment verifie
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.9"
-authors = [{ name = "sks1578" }]
+authors = [{ name = "SolWhale Labs" }]
 
 [project.scripts]
 solana-pay-verify = "solana_pay_verify.cli:main"
