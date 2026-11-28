@@ -7,6 +7,7 @@ from pathlib import Path
 from solana_pay_verify import config as config_mod
 from solana_pay_verify.base58 import b58decode, b58encode, is_on_curve, is_valid_pubkey, random_pubkey
 from solana_pay_verify.orders import OrderError, create_order, payment_request
+from solana_pay_verify.rpc import RpcClient, RpcError, validate_rpc_url
 from solana_pay_verify.solanapay import amount_to_str, build_url, str_to_atomic
 from solana_pay_verify.store import Store
 from tests.helpers import MINT, OTHER, RECIPIENT, make_cfg
@@ -153,6 +154,68 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaises(config_mod.ConfigError) as ctx:
             make_cfg(network={"cluster": "mainnet-beta", "rpc_url": "https://api.mainnet-beta.solana.com"})
         self.assertIn("example recipient", str(ctx.exception).lower())
+
+    def test_example_recipient_refused_on_cluster_whitespace(self):
+        with self.assertRaises(config_mod.ConfigError):
+            make_cfg(network={"cluster": "  MAINNET-BETA  ", "rpc_url": "https://api.devnet.solana.com"})
+
+    def test_example_recipient_refused_on_mainnet_rpc_host(self):
+        # cluster says devnet, but the RPC host is official mainnet
+        with self.assertRaises(config_mod.ConfigError) as ctx:
+            make_cfg(network={"cluster": "devnet", "rpc_url": "https://api.mainnet-beta.solana.com"})
+        self.assertIn("example recipient", str(ctx.exception).lower())
+
+    def test_example_recipient_refused_on_mainnet_genesis_hash(self):
+        with self.assertRaises(config_mod.ConfigError) as ctx:
+            make_cfg(network={
+                "cluster": "devnet",
+                "rpc_url": "https://api.devnet.solana.com",
+                "genesis_hash": config_mod.MAINNET_GENESIS_HASH,
+            })
+        self.assertIn("example recipient", str(ctx.exception).lower())
+
+    def test_example_recipient_allowed_with_devnet_genesis_hash(self):
+        cfg = make_cfg(network={
+            "cluster": "devnet",
+            "rpc_url": "https://api.devnet.solana.com",
+            "genesis_hash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZCG",
+        })
+        self.assertEqual(cfg.recipient, RECIPIENT)
+
+    def test_non_example_recipient_allowed_on_mainnet(self):
+        cfg = make_cfg(
+            payment={"recipient": OTHER, "allowed_recipients": [OTHER], "spl_mint": MINT},
+            network={"cluster": "mainnet-beta", "rpc_url": "https://api.mainnet-beta.solana.com"},
+        )
+        self.assertEqual(cfg.recipient, OTHER)
+
+    def test_empty_rpc_url_refused(self):
+        with self.assertRaises(config_mod.ConfigError) as ctx:
+            make_cfg(network={"cluster": "devnet", "rpc_url": ""})
+        self.assertIn("required", str(ctx.exception).lower())
+
+    def test_http_rpc_refused_except_loopback(self):
+        with self.assertRaises(config_mod.ConfigError) as ctx:
+            make_cfg(network={"cluster": "devnet", "rpc_url": "http://example.invalid/rpc"})
+        self.assertIn("https", str(ctx.exception).lower())
+        cfg = make_cfg(network={"cluster": "devnet", "rpc_url": "http://127.0.0.1:8899"})
+        self.assertEqual(cfg.rpc_url, "http://127.0.0.1:8899")
+        cfg = make_cfg(network={"cluster": "devnet", "rpc_url": "http://localhost:8899"})
+        self.assertIn("localhost", cfg.rpc_url)
+
+    def test_rpc_client_requires_explicit_https_url(self):
+        with self.assertRaises(TypeError):
+            RpcClient()
+        with self.assertRaises(RpcError):
+            RpcClient("")
+        with self.assertRaises(RpcError):
+            RpcClient("http://example.invalid/rpc")
+        self.assertIsNone(getattr(RpcClient, "DEFAULT_RPC", None))
+        import solana_pay_verify.rpc as rpc_mod
+        self.assertFalse(hasattr(rpc_mod, "DEFAULT_RPC"))
+        c = RpcClient("https://api.devnet.solana.com")
+        self.assertEqual(c.url, "https://api.devnet.solana.com")
+        self.assertEqual(validate_rpc_url("  https://api.devnet.solana.com  "), "https://api.devnet.solana.com")
 
     def test_no_recipient_env_override(self):
         os.environ["SOLANA_PAY_VERIFY_RECIPIENT"] = OTHER

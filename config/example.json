@@ -1,5 +1,5 @@
 {
-  "_comment": "EXAMPLE CONFIG for docs and tests. The recipient below is a randomly generated valid-looking public key with no known private key — it is not a real merchant wallet. Replace payment.recipient and payment.allowed_recipients with your own address before using. Default network is devnet. The example recipient is refused if network.cluster is mainnet-beta.",
+  "_comment": "EXAMPLE CONFIG for docs and tests. The recipient below is a randomly generated valid-looking public key with no known private key — it is not a real merchant wallet. Replace payment.recipient and payment.allowed_recipients with your own address before using. Default network is devnet HTTPS. The example recipient is refused on official mainnet (cluster name, RPC host, or genesis hash). The RPC URL is required and must be HTTPS, or HTTP only on loopback.",
   "merchant": {
     "name": "Example Shop"
   },

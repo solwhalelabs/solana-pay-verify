@@ -46,7 +46,7 @@ The packaged install does not include `config/example.json`. Copy that file from
 
 ## Quick start
 
-`config/example.json` is a devnet example. Its recipient is a randomly generated public key with no known private key — not a real merchant wallet. Replace `payment.recipient` and `payment.allowed_recipients` with your own address (`<RECIPIENT_ADDRESS>`) before any real use. The bundled example recipient is refused if `network.cluster` is `mainnet` or `mainnet-beta`.
+`config/example.json` is a devnet example. Its recipient is a randomly generated public key with no known private key — not a real merchant wallet. Replace `payment.recipient` and `payment.allowed_recipients` with your own address (`<RECIPIENT_ADDRESS>`) before any real use. The bundled example recipient is refused if the cluster name (trimmed, case-insensitive) is `mainnet` or `mainnet-beta`, if the RPC URL host is an official mainnet Solana host such as `api.mainnet-beta.solana.com`, or if `network.genesis_hash` is the official mainnet genesis hash. A cluster typo, or a cluster of `devnet` pointed at a mainnet RPC, still trips this guard.
 
 For SPL amounts, `payment.spl_mint` in the example is the official Circle USDC mint on **devnet** (`4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`). On mainnet, USDC is `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`. You can point `spl_mint` at another token; the CLI still uses `--currency USDC` for that configured mint.
 
@@ -67,7 +67,7 @@ python3 -m solana_pay_verify --config path/to/your.json list --status pending
 python3 -m solana_pay_verify --config path/to/your.json attach-sig ORD-XXXXXXXX <TX_SIGNATURE>
 ```
 
-`--config path/to/your.json` or `$SOLANA_PAY_VERIFY_CONFIG` selects the config (default from a checkout: `config/example.json`). `$SOLANA_RPC_URL` overrides the RPC URL. `$SOLANA_PAY_VERIFY_DATA_DIR` sets where the order database is written (default from a checkout: `data/`, which is gitignored; the file is `orders.db`). None of those environment variables can change the recipient.
+`--config path/to/your.json` or `$SOLANA_PAY_VERIFY_CONFIG` selects the config (default from a checkout: `config/example.json`). `$SOLANA_RPC_URL` overrides the RPC URL. `$SOLANA_PAY_VERIFY_DATA_DIR` sets where the order database is written (default from a checkout: `data/`, which is gitignored; the file is `orders.db`). None of those environment variables can change the recipient. The RPC URL is required and must be HTTPS (HTTP is allowed only for loopback, such as a local validator). An empty URL is refused. There is no built-in default RPC, including no silent mainnet default.
 
 `poll` without `--once` loops, sleeping `--interval` seconds between passes (default 20). `check` with no order id and `poll --once` both run one full verification pass and print `newly paid: N`. After install, `solana-pay-verify` is equivalent to `python3 -m solana_pay_verify`.
 
@@ -103,8 +103,9 @@ Keys in `config/example.json`:
 | Key | Meaning |
 | --- | --- |
 | `merchant.name` | Default Solana Pay label (used if `new-order` has no `--label`). |
-| `network.cluster` | Cluster name, for example `devnet`. The bundled example recipient is refused on `mainnet` and `mainnet-beta`. |
-| `network.rpc_url` | RPC URL, unless `$SOLANA_RPC_URL` is set. |
+| `network.cluster` | Cluster name, for example `devnet`. The bundled example recipient is also refused when this is `mainnet` or `mainnet-beta` (trimmed, case-insensitive). |
+| `network.rpc_url` | RPC URL, unless `$SOLANA_RPC_URL` is set. Required. Must be HTTPS, or HTTP only to a loopback host. There is no default. |
+| `network.genesis_hash` | Optional. If this is the official mainnet genesis hash, the bundled example recipient is refused even when the cluster name says otherwise. |
 | `payment.recipient` | Receiving address. Must also appear in `allowed_recipients`. |
 | `payment.allowed_recipients` | Non-empty list of allowed receiving addresses. Config load refuses to start if `recipient` is not on this list. |
 | `payment.spl_mint` | SPL mint used when the currency is `USDC`. Alias: `usdc_mint`. |
@@ -129,12 +130,12 @@ store = Store(cfg.data_dir / "orders.db")
 order = create_order(cfg, store, "5", "USDC", label="Example Shop")
 req = payment_request(cfg, order)       # req["solana_pay_url"] is the link to pay
 # later, with a read-only RPC client:
-Verifier(cfg, store, RpcClient(cfg.rpc_url)).run_once()
+Verifier(cfg, store, RpcClient(cfg.rpc_url)).run_once()  # RpcClient requires an explicit URL
 ```
 
-`parse_payment` and `memo_order_ids` are pure functions over a `getTransaction(jsonParsed)` result. `amount_status(received, expected)` returns `"underpaid"`, `"exact"`, or `"overpaid"`. `build_url` can take one reference or a list of them; `create_order` / `payment_request` always use a single generated reference.
+`RpcClient` has no default URL; you must pass one, usually `cfg.rpc_url`. `parse_payment` and `memo_order_ids` are pure functions over a `getTransaction(jsonParsed)` result. `amount_status(received, expected)` returns `"underpaid"`, `"exact"`, or `"overpaid"`. `build_url` can take one reference or a list of them; `create_order` / `payment_request` always use a single generated reference.
 
-Other public names: `Config`, `ConfigError`, `OrderError`, `RpcError`, `MEMO_PROGRAMS`, `amount_to_str`, `str_to_atomic`, `is_finalized`, `is_valid_pubkey`.
+Other public names: `Config`, `ConfigError`, `OrderError`, `RpcError`, `MEMO_PROGRAMS`, `amount_to_str`, `str_to_atomic`, `is_finalized`, `is_valid_pubkey`, `validate_rpc_url`.
 
 `Verifier.attach_signature(order_id, signature)` is the library form of `attach-sig`. If the transaction carries this order's reference or memo, the usual amount rules apply. If it has neither, the payment is recorded as `needs_review` and is never auto-accepted. The signature is fetched with `commitment: "finalized"`; this path does not consult a signature listing's `confirmationStatus`.
 
@@ -146,6 +147,8 @@ Full detail is in [docs/SECURITY.md](docs/SECURITY.md). In short:
 - Matching is by reference or anchored memo only. There is no amount-only matching path, on purpose, and no switch that turns it back on.
 - Only signatures with `confirmationStatus` equal to `finalized` are used on the scan paths. A missing status is treated as not finalized. A memo-scan cursor is not advanced past unfinalized signatures.
 - The recipient and allowlist come only from the config file. `$SOLANA_RPC_URL`, `$SOLANA_PAY_VERIFY_CONFIG`, and `$SOLANA_PAY_VERIFY_DATA_DIR` only choose an RPC URL, a config path, and a data directory.
+- The RPC URL must be HTTPS (HTTP is allowed only on loopback). An empty URL is refused, and `RpcClient` has no silent mainnet default.
+- The bundled example recipient is refused on official mainnet, detected from the cluster name, the RPC host, or an optional `network.genesis_hash` — not only from an exact cluster string.
 - USDC/SPL memo scanning needs the recipient's token account to exist. The reference path works even if it does not yet.
 - Public RPC endpoints are rate-limited. A busy shop should set `$SOLANA_RPC_URL` to a keyed endpoint. Do not commit that key.
 - For Token-2022 transfers that charge a fee, the amount checked is what the recipient actually received, not what the sender paid.

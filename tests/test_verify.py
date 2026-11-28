@@ -344,6 +344,35 @@ class MemoPath(unittest.TestCase):
         self.e.v.run_once()
         self.assertEqual(self.e.store.get_order(o["id"])["status"], "expired")
 
+    def test_ata_cache_expires_and_picks_up_new_account(self):
+        o = self.e.order(cur="USDC")
+        self.e.cfg.ata_cache_seconds = 60
+        self.assertEqual(self.e.v.run_once(), 0)
+        self.assertEqual(self.e.rpc.ata_calls, 1)
+        self.e.v.run_once()
+        self.assertEqual(self.e.rpc.ata_calls, 1)  # still inside the TTL
+        new_ata = "8pgnNhANiX1oycZmenrxkxZRuKkzsRwHmuFJDAuzhkCC"
+        self.e.rpc.atas = [RECIP_ATA, new_ata]
+        self.e.rpc.add(fake_sig(3), usdc_tx(o["amount_atomic"], memo=o["id"]), [new_ata])
+        self.assertEqual(self.e.v.run_once(), 0)  # cached list does not include new_ata
+        self.assertEqual(self.e.store.get_order(o["id"])["status"], "pending")
+        self.e.now += 61
+        self.assertEqual(self.e.v.run_once(), 1)
+        self.assertGreaterEqual(self.e.rpc.ata_calls, 2)
+        self.assertEqual(self.e.store.get_order(o["id"])["status"], "paid")
+
+    def test_empty_ata_list_is_not_cached(self):
+        o = self.e.order(cur="USDC")
+        self.e.rpc.atas = []
+        self.e.v.run_once()
+        n = self.e.rpc.ata_calls
+        self.assertGreaterEqual(n, 1)
+        self.e.rpc.atas = [RECIP_ATA]
+        self.e.rpc.add(fake_sig(4), usdc_tx(o["amount_atomic"], memo=o["id"]), [RECIP_ATA])
+        self.assertEqual(self.e.v.run_once(), 1)
+        self.assertGreater(self.e.rpc.ata_calls, n)
+
+
 
 if __name__ == "__main__":
     unittest.main()

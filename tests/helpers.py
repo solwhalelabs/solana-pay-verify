@@ -81,6 +81,8 @@ class FakeRpc:
 
     def __init__(self):
         self.sigs, self.txs, self.calls = {}, {}, []
+        self.atas = [RECIP_ATA]
+        self.ata_calls = 0
 
     def add(self, sig, tx, addrs, block_time=None, err=None, status="finalized"):
         self.txs[sig] = tx
@@ -106,7 +108,9 @@ class FakeRpc:
         return copy.deepcopy(self.txs.get(sig))
 
     def get_token_accounts_by_owner(self, owner, mint):
-        return [RECIP_ATA]
+        self.ata_calls += 1
+        self.calls.append(("atas", owner))
+        return list(self.atas)
 
 
 class Env:

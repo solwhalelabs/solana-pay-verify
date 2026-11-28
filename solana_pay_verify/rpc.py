@@ -1,19 +1,47 @@
-"""Tiny read-only Solana JSON-RPC client (stdlib). Only read methods are implemented."""
+"""Tiny read-only Solana JSON-RPC client (stdlib). Only read methods are implemented.
+
+There is no default RPC URL. Callers must pass one explicitly. It must be HTTPS,
+or HTTP only to a loopback host (local validators).
+"""
 import json
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 
-DEFAULT_RPC = "https://api.mainnet-beta.solana.com"
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 class RpcError(Exception):
     pass
 
 
+def validate_rpc_url(url):
+    """Return a stripped RPC URL, or raise RpcError if it is empty or not HTTPS.
+
+    HTTP is allowed only for loopback hosts (localhost, 127.0.0.1, ::1), including
+    with a port, so a local test validator can be used.
+    """
+    if url is None:
+        raise RpcError("RPC URL is required; there is no default")
+    url = str(url).strip()
+    if not url:
+        raise RpcError("RPC URL is required; there is no default")
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme == "https" and host:
+        return url
+    if parsed.scheme == "http" and host in LOOPBACK_HOSTS:
+        return url
+    if parsed.scheme == "http":
+        raise RpcError("HTTP RPC is only allowed on loopback (localhost, 127.0.0.1, ::1); use HTTPS")
+    raise RpcError("RPC URL must be HTTPS (or HTTP on loopback)")
+
+
 class RpcClient:
-    def __init__(self, url=DEFAULT_RPC, timeout=20, retries=4, backoff=1.5):
-        self.url, self.timeout, self.retries, self.backoff = url, timeout, retries, backoff
+    def __init__(self, url, timeout=20, retries=4, backoff=1.5):
+        self.url = validate_rpc_url(url)
+        self.timeout, self.retries, self.backoff = timeout, retries, backoff
         self._id = 0
 
     def call(self, method, params):

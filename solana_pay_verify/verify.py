@@ -12,6 +12,7 @@ settled an order before (enforced by a DB primary key).
 SPL amounts use pre/post token balances for the recipient owner and mint, which covers classic SPL Token
 and Token-2022 transferChecked (the amount checked is what the recipient actually received).
 """
+import json
 import re
 import threading
 import time
@@ -183,12 +184,19 @@ class Verifier:
         if currency == "SOL":
             return [self.cfg.recipient]
         key = "ata:" + self.cfg.spl_mint
+        now = int(self.clock())
+        ttl = int(getattr(self.cfg, "ata_cache_seconds", 3600))
         cached = self.store.kv_get(key)
-        if cached:
-            return cached.split(",")
+        if cached and ttl > 0:
+            try:
+                data = json.loads(cached)
+                if int(data.get("expires_at", 0)) > now and isinstance(data.get("accounts"), list):
+                    return list(data["accounts"])
+            except (TypeError, ValueError, json.JSONDecodeError):
+                pass
         accts = self.rpc.get_token_accounts_by_owner(self.cfg.recipient, self.cfg.spl_mint)
-        if accts:
-            self.store.kv_set(key, ",".join(accts))
+        if accts and ttl > 0:
+            self.store.kv_set(key, json.dumps({"expires_at": now + ttl, "accounts": accts}))
         return accts
 
     def scan_memo(self):

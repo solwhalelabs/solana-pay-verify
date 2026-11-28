@@ -24,7 +24,11 @@ The receiving address and the allowlist both come from the config file (`payment
 
 There is no environment variable that sets the recipient, and no environment variable or runtime switch that bypasses the allowlist. `SOLANA_RPC_URL`, `SOLANA_PAY_VERIFY_CONFIG`, and `SOLANA_PAY_VERIFY_DATA_DIR` only choose an RPC URL, a config path, and a data directory.
 
-The bundled example recipient is a generated public key with no known private key. It is refused if `network.cluster` is `mainnet` or `mainnet-beta`. Replace it with your own address before any real use.
+The bundled example recipient is a generated public key with no known private key. It is refused on official mainnet, detected from the cluster name (trimmed, case-insensitive `mainnet` or `mainnet-beta`), from the RPC URL host (for example `api.mainnet-beta.solana.com`), or from `network.genesis_hash` if it is the official mainnet genesis hash. Replace the example address with your own before any real use.
+
+### RPC transport
+
+The RPC URL is required. It must be HTTPS, or HTTP only to a loopback host (localhost, 127.0.0.1, or ::1) for a local validator. An empty URL is refused. `RpcClient` has no default URL and does not silently fall back to mainnet; callers must pass a URL explicitly.
 
 ### Recipient, mint, and amount checks
 
@@ -49,3 +53,4 @@ Underpayment or a payment after expiry is recorded as `needs_review` and is not 
 - Runtime data (the order database) defaults to `data/`, which is gitignored, and the file is created mode `0600`.
 - Never commit a keypair, a `.env` with a keyed RPC URL, or a production config that you consider private.
 - The optional `scripts/devnet_demo.py` only reads. Do not add signing or key generation to it.
+- The SPL memo-scan token-account list is cached for a limited time (default one hour, `payment.ata_cache_seconds`). An empty list is not cached, so a later-created token account can still be found. The reference path does not use this cache.

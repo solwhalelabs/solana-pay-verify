@@ -7,19 +7,50 @@ import json
 import os
 from pathlib import Path
 
+from urllib.parse import urlparse
+
 from .base58 import is_valid_pubkey
+from .rpc import RpcError, validate_rpc_url
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = ROOT / "config" / "example.json"
 SOL_DECIMALS = 9
 CURRENCIES = ("USDC", "SOL")
-# Bundled example merchant address (no private key). Refused on mainnet-beta.
+# Bundled example merchant address (no private key). Refused on mainnet.
 EXAMPLE_RECIPIENT = "7Cnf8nk3mowRXJoMtsx1nRsvVdunS2aECYhk7vmzohZE"
 EXAMPLE_RECIPIENTS = frozenset({EXAMPLE_RECIPIENT})
+# Official Solana mainnet genesis hash (public, well-known).
+MAINNET_GENESIS_HASH = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+MAINNET_RPC_HOSTS = frozenset({"api.mainnet-beta.solana.com", "mainnet-beta.solana.com"})
+DEFAULT_ATA_CACHE_SECONDS = 3600
 
 
 class ConfigError(Exception):
     pass
+
+
+def _cluster_is_mainnet(cluster):
+    return (cluster or "").strip().lower() in {"mainnet", "mainnet-beta"}
+
+
+def _rpc_host_is_mainnet(url):
+    host = (urlparse(url or "").hostname or "").lower()
+    if host in MAINNET_RPC_HOSTS:
+        return True
+    return host.endswith(".mainnet-beta.solana.com")
+
+
+def _genesis_is_mainnet(genesis_hash):
+    return bool(genesis_hash) and genesis_hash.strip() == MAINNET_GENESIS_HASH
+
+
+def is_mainnet_context(cluster, rpc_url, genesis_hash=None):
+    """True if cluster, RPC host, or genesis hash indicates official Solana mainnet."""
+    return (
+        _cluster_is_mainnet(cluster)
+        or _rpc_host_is_mainnet(rpc_url)
+        or _genesis_is_mainnet(genesis_hash)
+    )
 
 
 class Config:
@@ -50,11 +81,14 @@ class Config:
             raise ConfigError("payment.order_id_prefix must be 2-8 alphanumeric characters")
         self.order_id_prefix = prefix.upper()
         self.label = (raw.get("merchant") or {}).get("name") or pay.get("label") or ""
-        self.cluster = (raw.get("network") or {}).get("cluster") or ""
-        self.rpc_url = os.environ.get("SOLANA_RPC_URL") or (raw.get("network") or {}).get("rpc_url") or ""
+        net = raw.get("network") or {}
+        self.cluster = net.get("cluster") or ""
+        self.rpc_url = os.environ.get("SOLANA_RPC_URL") or net.get("rpc_url") or ""
+        self.genesis_hash = net.get("genesis_hash") or None
+        self.ata_cache_seconds = int(pay.get("ata_cache_seconds", DEFAULT_ATA_CACHE_SECONDS))
         self.data_dir = Path(os.environ.get("SOLANA_PAY_VERIFY_DATA_DIR") or (self.root / "data"))
-        self._check_recipient_allowlist()
         self.validate()
+        self._check_recipient_allowlist()
 
     def _check_recipient_allowlist(self):
         """Refuse to start unless the recipient is on the config allowlist.
@@ -66,8 +100,8 @@ class Config:
             raise ConfigError(
                 "recipient is not on payment.allowed_recipients; refusing to start"
             )
-        cluster = (self.cluster or "").lower()
-        if cluster in ("mainnet", "mainnet-beta") and self.recipient in EXAMPLE_RECIPIENTS:
+        if self.recipient in EXAMPLE_RECIPIENTS and is_mainnet_context(
+                self.cluster, self.rpc_url, self.genesis_hash):
             raise ConfigError(
                 "refusing to start: the bundled example recipient cannot be used on mainnet. "
                 "Replace payment.recipient and payment.allowed_recipients with your own address."
@@ -84,6 +118,12 @@ class Config:
             raise ConfigError("payment.spl_mint (or usdc_mint) is not a valid mint address")
         if self.spl_decimals < 0 or self.spl_decimals > 18:
             raise ConfigError("payment.spl_decimals is out of range")
+        if self.ata_cache_seconds < 0:
+            raise ConfigError("payment.ata_cache_seconds must be >= 0")
+        try:
+            self.rpc_url = validate_rpc_url(self.rpc_url)
+        except RpcError as e:
+            raise ConfigError(str(e)) from e
 
 
 def load(path=None) -> Config:
