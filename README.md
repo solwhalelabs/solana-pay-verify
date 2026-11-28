@@ -150,7 +150,7 @@ Full detail is in [docs/SECURITY.md](docs/SECURITY.md). In short:
 - The RPC URL must be HTTPS (HTTP is allowed only on loopback). An empty URL is refused, and `RpcClient` has no silent mainnet default.
 - The bundled example recipient is refused on official mainnet, detected from the cluster name, the RPC host, or an optional `network.genesis_hash` — not only from an exact cluster string.
 - USDC/SPL memo scanning needs the recipient's token account to exist. The reference path works even if it does not yet.
-- Public RPC endpoints are rate-limited. A busy shop should set `$SOLANA_RPC_URL` to a keyed endpoint. Do not commit that key.
+- Free RPC endpoints are rate-limited. A busy shop should set `$SOLANA_RPC_URL` to a keyed endpoint. Do not commit that key.
 - For Token-2022 transfers that charge a fee, the amount checked is what the recipient actually received, not what the sender paid.
 - SOL amounts are whatever you put on the order at creation time. This library does not quote FX rates.
 - The order database defaults to `data/orders.db` (gitignored) and is created mode `0600`. Never commit a keypair, a `.env` with a keyed RPC URL, or a production config that you consider private.
